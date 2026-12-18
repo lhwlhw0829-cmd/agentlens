@@ -28,7 +28,9 @@ and computes:
 
 This reframes the product from "a dashboard" to **CI for agent behavior** —
 the same instinct as a diff/regression test suite, applied to something
-that's normally opaque. See it at [`/compare`](web/app/compare/page.tsx).
+that's normally opaque. See it at [`/compare`](web/app/compare/page.tsx). The built-in demo seeds
+two runs of `code-review-agent` — a healthy baseline and a later looping
+run — so `/compare` opens on a same-agent before/after pair out of the box.
 
 ## Why this exists
 

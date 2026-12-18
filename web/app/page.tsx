@@ -8,6 +8,7 @@ import { CostProjection } from "@/components/CostProjection";
 import { TraceDetailPanel } from "@/components/TraceDetailPanel";
 import { IconAlert, IconBolt, IconGauge, IconLayers, IconSearch } from "@/components/icons";
 import { Trace, TraceSummary } from "@/lib/types";
+import { buildSeedTraces, summarizeTrace } from "@/lib/seed";
 import { fmtCost, timeAgo } from "@/lib/format";
 
 const STATUS_DOT: Record<string, string> = {
@@ -33,18 +34,39 @@ export default function DashboardPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
   useEffect(() => {
+    let alive = true;
+    // The demo ships with seed data — paint it immediately so a cold
+    // serverless API never leaves the first screen on "Loading traces…".
+    setSummaries(buildSeedTraces().map(summarizeTrace));
+    setLoading(false);
     fetch("/api/traces")
       .then((r) => r.json())
       .then((data) => {
-        setSummaries(data.traces ?? []);
-        setLoading(false);
+        if (!alive) return;
+        const list: TraceSummary[] = data.traces ?? [];
+        if (list.length > 0) setSummaries(list);
+      })
+      .catch(() => {
+        // Keep the locally built seed data if the API is unreachable.
       });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   async function openTrace(id: string) {
-    const res = await fetch(`/api/traces/${id}`);
-    const data = await res.json();
-    setSelected(data.trace);
+    // Show the seeded trace right away; the API fetch below refreshes it
+    // (and loads traces shipped from the SDK that are not in the seed).
+    const seeded = buildSeedTraces().find((t) => t.id === id);
+    if (seeded) setSelected(seeded);
+    try {
+      const res = await fetch(`/api/traces/${id}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.trace) setSelected(data.trace);
+    } catch {
+      // Keep the seeded trace on screen if the request fails.
+    }
   }
 
   const agentNames = useMemo(
